@@ -174,7 +174,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b7 -->
+<!-- b8 -->
 
 <header id="hdr">
   <div class="brand">
@@ -629,7 +629,11 @@ actionSheet.addEventListener('click',function(e){
   if(act==='edit'){ closeSheets(); startEdit(id); }
   else if(act==='delete'){ confirmDelete(id); }
   else if(act==='confirm-delete'){
+    var gone=items.filter(function(x){return x.id===id;})[0];
     apiDelete(id).then(function(){
+      if(gone&&gone.kind==='file'&&gone.file_path){
+        fetch(OBJ+gone.file_path,{method:'DELETE',headers:AUTH}).catch(function(){});
+      }
       items=items.filter(function(x){return x.id!==id;});
       render(); closeSheets(); toast('اتحذف');
     }).catch(function(){ toast('مش قادر أحذف، جرب تاني'); });
