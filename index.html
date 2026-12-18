@@ -537,13 +537,12 @@ function uploadFile(file,onProgress){
     xhr.setRequestHeader('apikey',SB_KEY);
     xhr.setRequestHeader('Authorization','Bearer '+SB_KEY);
     xhr.setRequestHeader('Content-Type',file.type||'video/mp4');
-    xhr.setRequestHeader('cache-control','3600');
     xhr.upload.onprogress=function(e){
       if(e.lengthComputable) onProgress(e.loaded/e.total);
     };
     xhr.onload=function(){
       if(xhr.status>=200&&xhr.status<300){ resolve(path); }
-      else { reject(new Error('upload '+xhr.status)); }
+      else { reject(new Error('upload '+xhr.status+' '+xhr.responseText.slice(0,120))); }
     };
     xhr.onerror=function(){ reject(new Error('network')); };
     xhr.send(file);
@@ -593,7 +592,7 @@ function saveAdd(){
       items.unshift(row); render(); closeSheets();
       toast('تمت الإضافة');
     })
-    .catch(function(){ toast('الرفع وقف، جرب تاني'); prog.hidden=true; })
+    .catch(function(err){ console.error(err); toast('الرفع وقف، جرب تاني'); prog.hidden=true; })
     .then(function(){ btn.textContent='حفظ'; btn.disabled=false; });
 }
 
@@ -612,7 +611,7 @@ document.getElementById('fileInput').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];
   addFile=f||null;
   var nameEl=document.getElementById('fileName');
-  if(f){ nameEl.textContent=f.name+' · '+(f.size/1048576).toFixed(1)+' ميجا'; nameEl.hidden=false; }
+  if(f){ nameEl.textContent=f.name+' · '+(f.size>=1048576?(f.size/1048576).toFixed(1)+' ميجا':Math.max(1,Math.round(f.size/1024))+' كيلو'); nameEl.hidden=false; }
   else { nameEl.hidden=true; }
   updateSaveState();
 });
