@@ -193,7 +193,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b9 -->
+<!-- b10 -->
 
 <header id="hdr">
   <div class="brand">
@@ -809,7 +809,7 @@ document.addEventListener('click',function(e){
   }
   var act=actEl.getAttribute('data-act');
   var card2=e.target.closest('.card');
-  var id=card2?card2.getAttribute('data-id'):null;
+  var id=card2?card2.getAttribute('data-id'):current;
 
   if(act==='add'){ openAdd(); }
   else if(act==='reload'){ load(); }
