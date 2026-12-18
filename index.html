@@ -162,6 +162,25 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 .confirm .acts .primary{height:46px}
 .confirm .acts .btn-text{flex:0 0 auto;height:46px;padding:0 18px;border:1px solid var(--line);border-radius:23px;color:var(--fg);font-weight:500}
 
+/* ---------- categories ---------- */
+.labels{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.label{font-size:12px;font-weight:500;color:#5f5f5f;background:#f2f2f2;border-radius:6px;padding:3px 9px}
+.catbox{margin-bottom:16px}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pick{height:32px;padding:0 12px;border-radius:16px;background:var(--chip);font-size:13px;font-weight:500}
+.pick[aria-pressed="true"]{background:#0f0f0f;color:#fff}
+.addcat{display:flex;gap:8px}
+.addcat .newcat{flex:1;height:40px;border:0;border-radius:8px;background:var(--chip);padding:0 12px;font-family:inherit;font-size:14px;color:var(--fg);outline:2px solid transparent}
+.addcat .newcat:focus{outline-color:rgba(0,0,0,.22)}
+.addcatbtn{height:40px;padding:0 14px;border-radius:8px;background:var(--fg);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.catrow{display:flex;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.catname{flex:1;font-size:15px}
+.mini{font-size:13px;color:var(--fg2);padding:6px 10px;border-radius:14px;background:var(--chip);white-space:nowrap}
+.mini.danger{color:#c00}
+.chip.manage{background:#fff;border:1px solid var(--line);color:var(--fg2)}
+.hint{color:var(--fg2);font-size:14px;margin:0 0 14px}
+.catrow .newcat{flex:1;height:38px;border:0;border-radius:8px;background:var(--chip);padding:0 10px;font-family:inherit;font-size:14px}
+
 /* ---------- toast ---------- */
 .toast{
   position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;
@@ -174,7 +193,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b8 -->
+<!-- b9 -->
 
 <header id="hdr">
   <div class="brand">
@@ -186,7 +205,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
   </button>
 </header>
 
-<nav class="chips" id="chips" hidden></nav>
+<nav class="chips" id="chips"></nav>
 <main id="feed"></main>
 
 <div class="backdrop" id="backdrop"></div>
@@ -213,10 +232,13 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
   </div>
   <label class="fieldlabel" for="descInput">الوصف</label>
   <textarea id="descInput" placeholder="اكتب اللي عايزه عن الفيديو (اختياري)"></textarea>
+  <label class="fieldlabel">التصنيفات</label>
+  <div class="catbox" id="addCats"></div>
   <button class="primary" id="saveBtn" disabled>حفظ</button>
 </section>
 
 <section class="sheet small" id="actionSheet" aria-hidden="true"></section>
+<section class="sheet" id="editSheet" aria-hidden="true"></section>
 
 <div class="toast" id="toast"></div>
 
@@ -227,6 +249,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 var SB_URL='https://pwgmmqsosiufxwmmonon.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB3Z21tcXNvc2l1Znh3bW1vbm9uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTg1NjYsImV4cCI6MjExMjE3NDU2Nn0.2RdcSCCA7zdM2VYv0G6MWMR7F0rmFu8GsUbp1PQKGrc';
 var REST=SB_URL+'/rest/v1/videos';
+var CATREST=SB_URL+'/rest/v1/categories';
 var OBJ=SB_URL+'/storage/v1/object/videos/';
 var PUB=SB_URL+'/storage/v1/object/public/videos/';
 var AUTH={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
@@ -237,13 +260,19 @@ var chipsEl=document.getElementById('chips');
 var backdrop=document.getElementById('backdrop');
 var addSheet=document.getElementById('addSheet');
 var actionSheet=document.getElementById('actionSheet');
+var editSheet=document.getElementById('editSheet');
 var toastEl=document.getElementById('toast');
 
 var items=[];
-var filter='all';
+var cats=[];
+var picked=[];
+var filter=null;
 var addTab='link';
 var addFile=null;
 var current=null;
+var editingId=null;
+
+try{ filter=localStorage.getItem('vcat')||null; }catch(e){ filter=null; }
 
 var NAMES={youtube:'يوتيوب',tiktok:'تيك توك',facebook:'فيسبوك',instagram:'إنستجرام',file:'ملف',other:'رابط'};
 
@@ -273,6 +302,10 @@ function apiList(){
   return fetch(REST+'?select=*&order=created_at.desc',{headers:AUTH})
     .then(function(r){ if(!r.ok) throw new Error('list '+r.status); return r.json(); });
 }
+function apiCats(){
+  return fetch(CATREST+'?select=*&order=created_at.asc',{headers:AUTH})
+    .then(function(r){ if(!r.ok) throw new Error('cats '+r.status); return r.json(); });
+}
 function apiInsert(row){
   return fetch(REST,{
     method:'POST',
@@ -292,6 +325,24 @@ function apiPatch(id,row){
 function apiDelete(id){
   return fetch(REST+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:AUTH})
     .then(function(r){ if(!r.ok) throw new Error('delete '+r.status); });
+}
+function addCat(name){
+  return fetch(CATREST+'?on_conflict=name',{
+    method:'POST',
+    headers:Object.assign({},AUTH,{'Content-Type':'application/json','Prefer':'resolution=ignore-duplicates,return=representation'}),
+    body:JSON.stringify({name:name})
+  }).then(function(r){ if(!r.ok) return r.text().then(function(t){throw new Error(t);}); return r.json(); });
+}
+function renameCat(id,name){
+  return fetch(CATREST+'?id=eq.'+encodeURIComponent(id),{
+    method:'PATCH',
+    headers:Object.assign({},AUTH,{'Content-Type':'application/json'}),
+    body:JSON.stringify({name:name})
+  }).then(function(r){ if(!r.ok) return r.text().then(function(t){throw new Error(t);}); });
+}
+function removeCat(id){
+  return fetch(CATREST+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:AUTH})
+    .then(function(r){ if(!r.ok) throw new Error('del cat '+r.status); });
 }
 
 /* ---------- links ---------- */
@@ -373,10 +424,15 @@ function mediaInner(v){
 function cardHTML(v){
   var ratio=(v.provider==='tiktok'||v.provider==='instagram')&&v.kind!=='file'?'ratio-9-16':'ratio-16-9';
   var d=(v.description||'').trim();
+  var cs=v.categories||[];
+  var labels=cs.length
+    ? '<div class="labels">'+cs.map(function(c){return '<span class="label">'+esc(c)+'</span>';}).join('')+'</div>'
+    : '';
   return '<article class="card" data-id="'+esc(v.id)+'">'
     + '<div class="media '+ratio+'">'+mediaInner(v)+'</div>'
     + '<div class="body">'
     +   '<p class="desc'+(d?'':' empty')+'" data-desc>'+esc(d||'اضغط لتكتب وصف')+'</p>'
+    +   labels
     +   '<div class="meta">'
     +     '<span>'+esc(NAMES[v.provider]||'رابط')+' · '+esc(fmtDate(v.created_at))+'</span>'
     +     '<button class="kebab" data-act="menu" aria-label="خيارات"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></button>'
@@ -401,31 +457,81 @@ function errorHTML(){
     + '<p>اتأكد من النت وجرب تاني.</p>'
     + '<button class="btn-red" data-act="reload">جرب تاني</button></div>';
 }
+function noMatchHTML(){
+  return '<div class="error"><h2>مفيش حاجة في "'+esc(filter||'')+'"</h2>'
+    + '<p>لسه مفيش فيديو متصنف كده.</p>'
+    + '<button class="btn-red" data-act="clear-filter">كل الفيديوهات</button></div>';
+}
 
+/* ---------- chips ---------- */
 function renderChips(){
-  var provs=[];
-  items.forEach(function(v){ if(provs.indexOf(v.provider)<0) provs.push(v.provider); });
-  if(items.length<3||provs.length<2){ chipsEl.hidden=true; chipsEl.innerHTML=''; return; }
-  var html='<button class="chip" data-chip="all" aria-pressed="'+(filter==='all')+'">الكل</button>';
-  provs.forEach(function(p){
-    html+='<button class="chip" data-chip="'+esc(p)+'" aria-pressed="'+(filter===p)+'">'+esc(NAMES[p]||'رابط')+'</button>';
+  var html='<button class="chip" data-chip="__all" aria-pressed="'+(!filter)+'">الكل</button>';
+  cats.forEach(function(c){
+    html+='<button class="chip" data-chip="'+esc(c.name)+'" aria-pressed="'+(filter===c.name)+'">'+esc(c.name)+'</button>';
   });
+  html+='<button class="chip manage" data-chip="__manage">إدارة التصنيفات</button>';
   chipsEl.innerHTML=html;
   chipsEl.hidden=false;
 }
 
 function render(){
-  if(!items.length){ feed.innerHTML=emptyHTML(); renderChips(); return; }
-  var list=filter==='all'?items:items.filter(function(v){return v.provider===filter;});
-  if(!list.length){ filter='all'; list=items; }
-  feed.innerHTML=list.map(cardHTML).join('');
   renderChips();
+  if(!items.length){ feed.innerHTML=emptyHTML(); return; }
+  var list=!filter?items:items.filter(function(v){ return (v.categories||[]).indexOf(filter)>=0; });
+  if(!list.length){ feed.innerHTML=noMatchHTML(); return; }
+  feed.innerHTML=list.map(cardHTML).join('');
 }
 
 function load(){
   feed.innerHTML=skeletonHTML();
-  apiList().then(function(rows){ items=rows||[]; render(); })
-    .catch(function(){ feed.innerHTML=errorHTML(); });
+  Promise.all([apiList(),apiCats()]).then(function(res){
+    items=res[0]||[];
+    cats=res[1]||[];
+    if(filter&&!cats.some(function(c){return c.name===filter;})){ filter=null; saveFilter(); }
+    render();
+  }).catch(function(){ feed.innerHTML=errorHTML(); });
+}
+
+function saveFilter(){
+  try{
+    if(filter) localStorage.setItem('vcat',filter);
+    else localStorage.removeItem('vcat');
+  }catch(e){}
+}
+
+/* ---------- pickers ---------- */
+function pickerHTML(){
+  var h='<div class="picks">';
+  cats.forEach(function(c){
+    h+='<button type="button" class="pick" data-pick="'+esc(c.name)+'" aria-pressed="'+(picked.indexOf(c.name)>=0)+'">'+esc(c.name)+'</button>';
+  });
+  h+='</div><div class="addcat"><input class="newcat" type="text" placeholder="تصنيف جديد" maxlength="24">'
+    +'<button type="button" class="addcatbtn" data-act="add-cat">إضافة</button></div>';
+  return h;
+}
+function paintPickers(){
+  [document.getElementById('addCats'), document.getElementById('editCats')].forEach(function(box){
+    if(box) box.innerHTML=pickerHTML();
+  });
+}
+function togglePick(name,box){
+  var i=picked.indexOf(name);
+  if(i>=0) picked.splice(i,1); else picked.push(name);
+  paintPickers();
+}
+function createCatFrom(input){
+  var name=(input&&input.value||'').trim();
+  if(!name) return;
+  if(name.length>24) name=name.slice(0,24);
+  addCat(name).then(function(){
+    return apiCats();
+  }).then(function(rows){
+    cats=rows||[];
+    if(picked.indexOf(name)<0) picked.push(name);
+    paintPickers();
+    renderChips();
+    toast('اتضاف تصنيف '+name);
+  }).catch(function(){ toast('مش قادر أضيف التصنيف'); });
 }
 
 /* ---------- sheets ---------- */
@@ -438,11 +544,12 @@ function openSheet(el){
 function closeSheets(){
   backdrop.classList.remove('open');
   document.body.classList.remove('locked');
-  [addSheet,actionSheet].forEach(function(el){
+  [addSheet,actionSheet,editSheet].forEach(function(el){
     el.classList.remove('open');
     el.setAttribute('aria-hidden','true');
   });
   current=null;
+  editingId=null;
 }
 
 function setTab(tab){
@@ -462,7 +569,7 @@ function updateSaveState(){
 }
 
 function openAdd(){
-  addTab='link'; addFile=null;
+  addTab='link'; addFile=null; picked=[];
   document.getElementById('linkInput').value='';
   document.getElementById('descInput').value='';
   document.getElementById('fileName').hidden=true;
@@ -471,6 +578,7 @@ function openAdd(){
   document.getElementById('bar').style.width='0%';
   document.getElementById('fileInput').value='';
   setTab('link');
+  paintPickers();
   openSheet(addSheet);
   setTimeout(function(){ document.getElementById('linkInput').focus(); },280);
 }
@@ -480,7 +588,7 @@ function openActions(id){
   if(!v) return;
   current=id;
   var rows='<div class="grabber"></div><div class="sheethead">'+esc(NAMES[v.provider]||'رابط')+'</div>';
-  rows+='<button class="row" data-act="edit"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>تعديل الوصف</button>';
+  rows+='<button class="row" data-act="edit"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>تعديل الوصف والتصنيفات</button>';
   if(v.source_url){
     rows+='<a class="row" href="'+esc(v.source_url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 3h7v7h-2V6.4l-8.3 8.3-1.4-1.4L17.6 5H14zM5 5h6v2H7v10h10v-4h2v6H5z"/></svg>فتح الرابط الأصلي</a>';
   }
@@ -499,33 +607,110 @@ function confirmDelete(id){
   openSheet(actionSheet);
 }
 
-/* ---------- edit ---------- */
-function startEdit(id){
-  var v=items.filter(function(x){return x.id===id;})[0];
-  if(!v) return;
-  var card=feed.querySelector('[data-id="'+id+'"]');
-  if(!card) return;
-  var body=card.querySelector('.body');
-  body.innerHTML='<textarea class="editbox" id="editBox"></textarea>'
-    +'<div class="editrow"><button class="btn-text" data-act="cancel-edit">إلغاء</button>'
-    +'<button class="btn-red sm" data-act="save-edit">حفظ</button></div>';
-  var ta=body.querySelector('#editBox');
-  ta.value=v.description||'';
-  ta.focus();
-  try{ ta.setSelectionRange(ta.value.length,ta.value.length); }catch(e){}
-  card.scrollIntoView({block:'center',behavior:'smooth'});
+function openManage(){
+  var rows='<div class="grabber"></div><div class="sheethead">التصنيفات</div>';
+  if(!cats.length){
+    rows+='<p class="hint">مفيش تصنيفات لسه. اكتب اسم تحت وأضفه.</p>';
+  }
+  cats.forEach(function(c){
+    rows+='<div class="catrow" data-cat="'+esc(c.id)+'" data-name="'+esc(c.name)+'">'
+      + '<span class="catname">'+esc(c.name)+'</span>'
+      + '<button class="mini" data-act="rename-cat">تعديل</button>'
+      + '<button class="mini danger" data-act="del-cat">حذف</button>'
+      + '</div>';
+  });
+  rows+='<div class="addcat"><input class="newcat" type="text" placeholder="تصنيف جديد" maxlength="24">'
+    + '<button type="button" class="addcatbtn" data-act="add-cat">إضافة</button></div>';
+  actionSheet.innerHTML=rows;
+  openSheet(actionSheet);
 }
 
-function saveEdit(id){
-  var card=feed.querySelector('[data-id="'+id+'"]');
-  if(!card) return;
-  var ta=card.querySelector('#editBox');
-  var val=ta?ta.value.trim():'';
-  apiPatch(id,{description:val,updated_at:new Date().toISOString()}).then(function(row){
-    var i=items.findIndex(function(x){return x.id===id;});
-    if(i>=0) items[i]=Object.assign({},items[i],row||{description:val});
+function startRename(row){
+  var name=row.getAttribute('data-name');
+  row.innerHTML='<input class="newcat rename" type="text" maxlength="24" value="'+esc(name)+'">'
+    + '<button class="mini" data-act="save-rename">حفظ</button>'
+    + '<button class="mini" data-act="cancel-rename">إلغاء</button>';
+  var inp=row.querySelector('input');
+  if(inp){ inp.focus(); inp.select(); }
+}
+
+function saveRename(row){
+  var id=row.getAttribute('data-cat');
+  var old=row.getAttribute('data-name');
+  var inp=row.querySelector('input');
+  var name=(inp&&inp.value||'').trim().slice(0,24);
+  if(!name||name===old){ openManage(); return; }
+  renameCat(id,name).then(function(){
+    var jobs=[];
+    items.forEach(function(v){
+      var cs=v.categories||[];
+      if(cs.indexOf(old)>=0){
+        var next=cs.map(function(x){return x===old?name:x;});
+        v.categories=next;
+        jobs.push(apiPatch(v.id,{categories:next}));
+      }
+    });
+    if(filter===old){ filter=name; saveFilter(); }
+    return Promise.all(jobs);
+  }).then(function(){
+    return apiCats();
+  }).then(function(rows){
+    cats=rows||[];
     render();
-    toast('تم حفظ الوصف');
+    openManage();
+    toast('اتغير الاسم');
+  }).catch(function(){ toast('مش قادر أغير الاسم'); });
+}
+
+function deleteCatRow(row){
+  var id=row.getAttribute('data-cat');
+  var name=row.getAttribute('data-name');
+  removeCat(id).then(function(){
+    var jobs=[];
+    items.forEach(function(v){
+      var cs=v.categories||[];
+      if(cs.indexOf(name)>=0){
+        var next=cs.filter(function(x){return x!==name;});
+        v.categories=next;
+        jobs.push(apiPatch(v.id,{categories:next}));
+      }
+    });
+    if(filter===name){ filter=null; saveFilter(); }
+    cats=cats.filter(function(c){ return c.id!==id; });
+    return Promise.all(jobs);
+  }).then(function(){
+    render();
+    openManage();
+    toast('اتمسح التصنيف');
+  }).catch(function(){ toast('مش قادر أحذف التصنيف'); });
+}
+
+/* ---------- edit entry ---------- */
+function openEdit(id){
+  var v=items.filter(function(x){return x.id===id;})[0];
+  if(!v) return;
+  editingId=id;
+  picked=(v.categories||[]).slice();
+  editSheet.innerHTML='<div class="grabber"></div><h2>تعديل</h2>'
+    + '<label class="fieldlabel" for="editDesc">الوصف</label>'
+    + '<textarea id="editDesc" placeholder="اكتب اللي عايزه عن الفيديو"></textarea>'
+    + '<label class="fieldlabel">التصنيفات</label><div class="catbox" id="editCats"></div>'
+    + '<button class="primary" data-act="save-edit">حفظ</button>';
+  editSheet.querySelector('#editDesc').value=v.description||'';
+  paintPickers();
+  openSheet(editSheet);
+}
+
+function saveEdit(){
+  if(!editingId) return;
+  var id=editingId;
+  var ta=document.getElementById('editDesc');
+  var val=ta?ta.value.trim():'';
+  apiPatch(id,{description:val,categories:picked.slice(),updated_at:new Date().toISOString()}).then(function(row){
+    var i=items.findIndex(function(x){return x.id===id;});
+    if(i>=0) items[i]=Object.assign({},items[i],row||{description:val,categories:picked.slice()});
+    render(); closeSheets();
+    toast('تم الحفظ');
   }).catch(function(){ toast('مش قادر أحفظ، جرب تاني'); });
 }
 
@@ -571,7 +756,7 @@ function saveAdd(){
     }
     apiInsert({
       kind:'link', provider:p.provider, source_url:p.source_url,
-      embed_id:p.embed_id, description:desc
+      embed_id:p.embed_id, description:desc, categories:picked.slice()
     }).then(function(row){
       items.unshift(row); render(); closeSheets();
       toast('تمت الإضافة');
@@ -591,7 +776,7 @@ function saveAdd(){
   prog.hidden=false;
   uploadFile(addFile,function(r){ bar.style.width=Math.round(r*100)+'%'; })
     .then(function(path){
-      return apiInsert({kind:'file',provider:'file',file_path:path,source_url:null,embed_id:null,description:desc});
+      return apiInsert({kind:'file',provider:'file',file_path:path,source_url:null,embed_id:null,description:desc,categories:picked.slice()});
     })
     .then(function(row){
       items.unshift(row); render(); closeSheets();
@@ -602,32 +787,47 @@ function saveAdd(){
 }
 
 /* ---------- events ---------- */
-document.getElementById('addBtn').addEventListener('click',openAdd);
-backdrop.addEventListener('click',closeSheets);
+document.addEventListener('click',function(e){
+  var pick=e.target.closest('[data-pick]');
+  if(pick){ togglePick(pick.getAttribute('data-pick')); return; }
 
-addSheet.addEventListener('click',function(e){
-  var tab=e.target.closest('.tab');
-  if(tab){ setTab(tab.getAttribute('data-tab')); return; }
-  if(e.target.closest('#saveBtn')){ saveAdd(); }
-});
-document.getElementById('linkInput').addEventListener('input',updateSaveState);
-document.getElementById('descInput').addEventListener('input',function(){});
-document.getElementById('fileInput').addEventListener('change',function(e){
-  var f=e.target.files&&e.target.files[0];
-  addFile=f||null;
-  var nameEl=document.getElementById('fileName');
-  if(f){ nameEl.textContent=f.name+' · '+(f.size>=1048576?(f.size/1048576).toFixed(1)+' ميجا':Math.max(1,Math.round(f.size/1024))+' كيلو'); nameEl.hidden=false; }
-  else { nameEl.hidden=true; }
-  updateSaveState();
-});
+  var chip=e.target.closest('[data-chip]');
+  if(chip){
+    var v=chip.getAttribute('data-chip');
+    if(v==='__manage'){ openManage(); return; }
+    if(v==='__all'){ filter=null; }
+    else { filter = (filter===v)?null:v; }
+    saveFilter(); render();
+    return;
+  }
 
-actionSheet.addEventListener('click',function(e){
-  var el=e.target.closest('[data-act]');
-  if(!el) return;
-  var act=el.getAttribute('data-act');
-  var id=current;
-  if(act==='edit'){ closeSheets(); startEdit(id); }
+  var actEl=e.target.closest('[data-act]');
+  if(!actEl) {
+    var card=e.target.closest('.card');
+    if(card && e.target.closest('[data-desc]')){ openEdit(card.getAttribute('data-id')); }
+    return;
+  }
+  var act=actEl.getAttribute('data-act');
+  var card2=e.target.closest('.card');
+  var id=card2?card2.getAttribute('data-id'):null;
+
+  if(act==='add'){ openAdd(); }
+  else if(act==='reload'){ load(); }
+  else if(act==='clear-filter'){ filter=null; saveFilter(); render(); }
+  else if(act==='add-cat'){ createCatFrom(actEl.parentNode.querySelector('.newcat')); }
+  else if(act==='menu'){ openActions(id); }
+  else if(act==='play'){
+    var v=items.filter(function(x){return x.id===id;})[0];
+    if(!v) return;
+    var url=embedURL(v);
+    if(!url) return;
+    var media=card2.querySelector('.media');
+    media.innerHTML='<iframe src="'+esc(url)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  }
+  else if(act==='edit'){ closeSheets(); openEdit(id); }
   else if(act==='delete'){ confirmDelete(id); }
+  else if(act==='cancel'){ closeSheets(); }
+  else if(act==='save-edit'){ saveEdit(); }
   else if(act==='confirm-delete'){
     var gone=items.filter(function(x){return x.id===id;})[0];
     apiDelete(id).then(function(){
@@ -638,38 +838,28 @@ actionSheet.addEventListener('click',function(e){
       render(); closeSheets(); toast('اتحذف');
     }).catch(function(){ toast('مش قادر أحذف، جرب تاني'); });
   }
-  else if(act==='cancel'){ closeSheets(); }
+  else if(act==='rename-cat'){ startRename(actEl.closest('.catrow')); }
+  else if(act==='save-rename'){ saveRename(actEl.closest('.catrow')); }
+  else if(act==='cancel-rename'){ openManage(); }
+  else if(act==='del-cat'){ deleteCatRow(actEl.closest('.catrow')); }
 });
 
-feed.addEventListener('click',function(e){
-  var card=e.target.closest('.card');
-  var id=card?card.getAttribute('data-id'):null;
-  var el=e.target.closest('[data-act]');
-  if(el){
-    var act=el.getAttribute('data-act');
-    if(act==='add'){ openAdd(); return; }
-    if(act==='reload'){ load(); return; }
-    if(act==='menu'){ openActions(id); return; }
-    if(act==='play'){
-      var v=items.filter(function(x){return x.id===id;})[0];
-      if(!v) return;
-      var url=embedURL(v);
-      if(!url) return;
-      var media=card.querySelector('.media');
-      media.innerHTML='<iframe src="'+esc(url)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-      return;
-    }
-    if(act==='cancel-edit'){ render(); return; }
-    if(act==='save-edit'){ saveEdit(id); return; }
-  }
-  if(e.target.closest('[data-desc]')&&id){ startEdit(id); }
-});
+document.getElementById('addBtn').addEventListener('click',openAdd);
+backdrop.addEventListener('click',closeSheets);
 
-chipsEl.addEventListener('click',function(e){
-  var c=e.target.closest('[data-chip]');
-  if(!c) return;
-  filter=c.getAttribute('data-chip');
-  render();
+addSheet.addEventListener('click',function(e){
+  var tab=e.target.closest('.tab');
+  if(tab){ setTab(tab.getAttribute('data-tab')); return; }
+  if(e.target.closest('#saveBtn')){ saveAdd(); }
+});
+document.getElementById('linkInput').addEventListener('input',updateSaveState);
+document.getElementById('fileInput').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];
+  addFile=f||null;
+  var nameEl=document.getElementById('fileName');
+  if(f){ nameEl.textContent=f.name+' · '+(f.size>=1048576?(f.size/1048576).toFixed(1)+' ميجا':Math.max(1,Math.round(f.size/1024))+' كيلو'); nameEl.hidden=false; }
+  else { nameEl.hidden=true; }
+  updateSaveState();
 });
 
 window.addEventListener('scroll',function(){
@@ -678,6 +868,7 @@ window.addEventListener('scroll',function(){
 
 load();
 })();
+
 </script>
 </body>
 </html>
