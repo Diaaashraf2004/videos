@@ -193,7 +193,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b10 -->
+<!-- b11 -->
 
 <header id="hdr">
   <div class="brand">
@@ -530,6 +530,7 @@ function createCatFrom(input){
     if(picked.indexOf(name)<0) picked.push(name);
     paintPickers();
     renderChips();
+    if(actionSheet.classList.contains('open')&&actionSheet.querySelector('.catrow')) openManage();
     toast('اتضاف تصنيف '+name);
   }).catch(function(){ toast('مش قادر أضيف التصنيف'); });
 }
