@@ -181,6 +181,13 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 .hint{color:var(--fg2);font-size:14px;margin:0 0 14px}
 .catrow .newcat{flex:1;height:38px;border:0;border-radius:8px;background:var(--chip);padding:0 10px;font-family:inherit;font-size:14px}
 
+/* ---------- used marker ---------- */
+.usedrow{margin-top:10px}
+.usedpill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);color:var(--fg2);font-size:13px;font-weight:500;background:#fff}
+.usedpill.on{background:#0f0f0f;color:#fff;border-color:#0f0f0f}
+.usedpill svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.usedbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--red)}
+
 /* ---------- toast ---------- */
 .toast{
   position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;
@@ -193,7 +200,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b11 -->
+<!-- b12 -->
 
 <header id="hdr">
   <div class="brand">
@@ -401,16 +408,20 @@ function posterURL(v){
 }
 
 /* ---------- card rendering ---------- */
+function posterSrc(v){
+  if(v.poster) return /^https?:/i.test(v.poster) ? v.poster : PUB+v.poster;
+  if(v.provider==='youtube'&&v.embed_id) return 'https://i.ytimg.com/vi/'+v.embed_id+'/hqdefault.jpg';
+  return null;
+}
 function mediaInner(v){
+  var label=NAMES[v.provider]||'رابط';
+  var p=posterSrc(v);
+  var fallback='<div class="poster-fallback"><span class="glyph">'+esc(label)+'</span></div>';
+  var poster=fallback+(p?'<img class="poster" src="'+esc(p)+'" alt="" loading="lazy">':'');
   if(v.kind==='file'){
     var src=v.file_path?PUB+v.file_path:v.source_url;
-    return '<video src="'+esc(src)+'" controls playsinline preload="metadata"></video>';
+    return '<video src="'+esc(src)+'" controls playsinline preload="metadata"'+(p?' poster="'+esc(p)+'"':'')+'></video>';
   }
-  var label=NAMES[v.provider]||'رابط';
-  var p=posterURL(v);
-  var poster=p
-    ? '<img class="poster" src="'+esc(p)+'" alt="" loading="lazy">'
-    : '<div class="poster-fallback"><span class="glyph">'+esc(label)+'</span></div>';
   var playIcon='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
   var overlay='';
   if(embedURL(v)){
@@ -425,14 +436,20 @@ function cardHTML(v){
   var ratio=(v.provider==='tiktok'||v.provider==='instagram')&&v.kind!=='file'?'ratio-9-16':'ratio-16-9';
   var d=(v.description||'').trim();
   var cs=v.categories||[];
+  var used=!!v.used;
   var labels=cs.length
     ? '<div class="labels">'+cs.map(function(c){return '<span class="label">'+esc(c)+'</span>';}).join('')+'</div>'
     : '';
+  var check='<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>';
+  var circle='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
+  var pill='<button class="usedpill'+(used?' on':'')+'" data-act="toggle-used" aria-pressed="'+used+'">'
+    + (used?check+' استخدمته':circle+' لسه ما استخدمتهوش')+'</button>';
   return '<article class="card" data-id="'+esc(v.id)+'">'
-    + '<div class="media '+ratio+'">'+mediaInner(v)+'</div>'
+    + '<div class="media '+ratio+'">'+mediaInner(v)+(used?'<span class="usedbar"></span>':'')+'</div>'
     + '<div class="body">'
     +   '<p class="desc'+(d?'':' empty')+'" data-desc>'+esc(d||'اضغط لتكتب وصف')+'</p>'
     +   labels
+    +   '<div class="usedrow">'+pill+'</div>'
     +   '<div class="meta">'
     +     '<span>'+esc(NAMES[v.provider]||'رابط')+' · '+esc(fmtDate(v.created_at))+'</span>'
     +     '<button class="kebab" data-act="menu" aria-label="خيارات"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></button>'
@@ -457,8 +474,13 @@ function errorHTML(){
     + '<p>اتأكد من النت وجرب تاني.</p>'
     + '<button class="btn-red" data-act="reload">جرب تاني</button></div>';
 }
+function filterLabel(){
+  if(filter==='__used') return 'استخدمته';
+  if(filter==='__unused') return 'لسه ما استخدمتهوش';
+  return filter||'';
+}
 function noMatchHTML(){
-  return '<div class="error"><h2>مفيش حاجة في "'+esc(filter||'')+'"</h2>'
+  return '<div class="error"><h2>مفيش حاجة في "'+esc(filterLabel())+'"</h2>'
     + '<p>لسه مفيش فيديو متصنف كده.</p>'
     + '<button class="btn-red" data-act="clear-filter">كل الفيديوهات</button></div>';
 }
@@ -466,6 +488,8 @@ function noMatchHTML(){
 /* ---------- chips ---------- */
 function renderChips(){
   var html='<button class="chip" data-chip="__all" aria-pressed="'+(!filter)+'">الكل</button>';
+  html+='<button class="chip" data-chip="__used" aria-pressed="'+(filter==='__used')+'">استخدمته</button>';
+  html+='<button class="chip" data-chip="__unused" aria-pressed="'+(filter==='__unused')+'">لسه ما استخدمتهوش</button>';
   cats.forEach(function(c){
     html+='<button class="chip" data-chip="'+esc(c.name)+'" aria-pressed="'+(filter===c.name)+'">'+esc(c.name)+'</button>';
   });
@@ -474,12 +498,22 @@ function renderChips(){
   chipsEl.hidden=false;
 }
 
+function wirePosters(){
+  Array.prototype.forEach.call(feed.querySelectorAll('img.poster'),function(img){
+    img.addEventListener('error',function(){ img.style.display='none'; });
+  });
+}
+
 function render(){
   renderChips();
   if(!items.length){ feed.innerHTML=emptyHTML(); return; }
-  var list=!filter?items:items.filter(function(v){ return (v.categories||[]).indexOf(filter)>=0; });
+  var list=items;
+  if(filter==='__used') list=items.filter(function(v){ return !!v.used; });
+  else if(filter==='__unused') list=items.filter(function(v){ return !v.used; });
+  else if(filter) list=items.filter(function(v){ return (v.categories||[]).indexOf(filter)>=0; });
   if(!list.length){ feed.innerHTML=noMatchHTML(); return; }
   feed.innerHTML=list.map(cardHTML).join('');
+  wirePosters();
 }
 
 function load(){
@@ -487,7 +521,7 @@ function load(){
   Promise.all([apiList(),apiCats()]).then(function(res){
     items=res[0]||[];
     cats=res[1]||[];
-    if(filter&&!cats.some(function(c){return c.name===filter;})){ filter=null; saveFilter(); }
+    if(filter&&filter.indexOf('__')!==0&&!cats.some(function(c){return c.name===filter;})){ filter=null; saveFilter(); }
     render();
   }).catch(function(){ feed.innerHTML=errorHTML(); });
 }
@@ -740,6 +774,51 @@ function uploadFile(file,onProgress){
   });
 }
 
+function grabFrame(file){
+  return new Promise(function(resolve){
+    var url=URL.createObjectURL(file);
+    var v=document.createElement('video');
+    var done=false;
+    function finish(res){ if(done) return; done=true; try{URL.revokeObjectURL(url);}catch(e){} resolve(res); }
+    v.preload='metadata'; v.muted=true; v.playsInline=true; v.src=url;
+    v.onloadedmetadata=function(){
+      var t=0.1;
+      try{ t=Math.min(Math.max(0.1,(v.duration||1)*0.25),3); }catch(e){}
+      try{ v.currentTime=t; }catch(e){ finish(null); }
+    };
+    v.onseeked=function(){
+      try{
+        var w=640, h=Math.round(w*((v.videoHeight||9)/(v.videoWidth||16)));
+        var c=document.createElement('canvas'); c.width=w; c.height=h;
+        c.getContext('2d').drawImage(v,0,0,w,h);
+        c.toBlob(function(b){ finish(b); },'image/jpeg',0.82);
+      }catch(e){ finish(null); }
+    };
+    v.onerror=function(){ finish(null); };
+    setTimeout(function(){ finish(null); },8000);
+  });
+}
+function uploadBlob(blob,name){
+  return fetch(OBJ+name,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':blob.type||'image/jpeg'},body:blob})
+    .then(function(r){ if(!r.ok) throw new Error('poster '+r.status); return name; });
+}
+function resolvePoster(p){
+  if(p.provider==='youtube'&&p.embed_id) return Promise.resolve('https://i.ytimg.com/vi/'+p.embed_id+'/hqdefault.jpg');
+  if(p.provider==='tiktok'&&p.source_url){
+    return fetch('https://www.tiktok.com/oembed?url='+encodeURIComponent(p.source_url))
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(j){ return (j&&j.thumbnail_url)||null; })
+      .catch(function(){ return null; });
+  }
+  if(p.provider==='facebook'&&p.source_url){
+    return fetch('https://api.microlink.io/?url='+encodeURIComponent(p.source_url)+'&meta=true')
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(j){ return (j&&j.data&&j.data.image&&j.data.image.url)||null; })
+      .catch(function(){ return null; });
+  }
+  return Promise.resolve(null);
+}
+
 function saveAdd(){
   var btn=document.getElementById('saveBtn');
   var desc=document.getElementById('descInput').value.trim();
@@ -755,9 +834,11 @@ function saveAdd(){
       btn.disabled=false; btn.textContent='حفظ';
       return;
     }
-    apiInsert({
-      kind:'link', provider:p.provider, source_url:p.source_url,
-      embed_id:p.embed_id, description:desc, categories:picked.slice()
+    resolvePoster(p).then(function(poster){
+      return apiInsert({
+        kind:'link', provider:p.provider, source_url:p.source_url,
+        embed_id:p.embed_id, description:desc, categories:picked.slice(), poster:poster||null
+      });
     }).then(function(row){
       items.unshift(row); render(); closeSheets();
       toast('تمت الإضافة');
@@ -777,7 +858,15 @@ function saveAdd(){
   prog.hidden=false;
   uploadFile(addFile,function(r){ bar.style.width=Math.round(r*100)+'%'; })
     .then(function(path){
-      return apiInsert({kind:'file',provider:'file',file_path:path,source_url:null,embed_id:null,description:desc,categories:picked.slice()});
+      return grabFrame(addFile).then(function(blob){
+        if(!blob) return {path:path,poster:null};
+        return uploadBlob(blob,path+'-poster.jpg')
+          .then(function(){ return {path:path,poster:path+'-poster.jpg'}; })
+          .catch(function(){ return {path:path,poster:null}; });
+      });
+    })
+    .then(function(res){
+      return apiInsert({kind:'file',provider:'file',file_path:res.path,source_url:null,embed_id:null,description:desc,categories:picked.slice(),poster:res.poster});
     })
     .then(function(row){
       items.unshift(row); render(); closeSheets();
@@ -828,12 +917,24 @@ document.addEventListener('click',function(e){
   else if(act==='edit'){ closeSheets(); openEdit(id); }
   else if(act==='delete'){ confirmDelete(id); }
   else if(act==='cancel'){ closeSheets(); }
+  else if(act==='toggle-used'){
+    var uv=items.filter(function(x){return x.id===id;})[0];
+    if(!uv) return;
+    var next=!uv.used;
+    uv.used=next;
+    render();
+    apiPatch(id,{used:next}).catch(function(){ uv.used=!next; render(); toast('مش قادر أحفظ'); });
+    toast(next?'اتعلم إنك استخدمته':'رجع لسه ما استخدمتهوش');
+  }
   else if(act==='save-edit'){ saveEdit(); }
   else if(act==='confirm-delete'){
     var gone=items.filter(function(x){return x.id===id;})[0];
     apiDelete(id).then(function(){
       if(gone&&gone.kind==='file'&&gone.file_path){
         fetch(OBJ+gone.file_path,{method:'DELETE',headers:AUTH}).catch(function(){});
+      }
+      if(gone&&gone.poster&&!/^https?:/i.test(gone.poster)){
+        fetch(OBJ+gone.poster,{method:'DELETE',headers:AUTH}).catch(function(){});
       }
       items=items.filter(function(x){return x.id!==id;});
       render(); closeSheets(); toast('اتحذف');
