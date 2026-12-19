@@ -49,6 +49,7 @@ header.scrolled{border-bottom-color:var(--line)}
 .mark{width:30px;height:21px;border-radius:6px;background:var(--red);display:grid;place-items:center;flex:0 0 auto}
 .mark svg{width:11px;height:11px;fill:#fff}
 .brand h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.2px}
+.hbtns{display:flex;align-items:center;gap:0}
 .iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;transition:background .15s}
 .iconbtn:active{background:var(--chip)}
 .iconbtn svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
@@ -176,7 +177,6 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 .catname{flex:1;font-size:15px}
 .mini{font-size:13px;color:var(--fg2);padding:6px 10px;border-radius:14px;background:var(--chip);white-space:nowrap}
 .mini.danger{color:#c00}
-.chip.manage{background:#fff;border:1px solid var(--line);color:var(--fg2)}
 .hint{color:var(--fg2);font-size:14px;margin:0 0 14px}
 .catrow .newcat{flex:1;height:38px;border:0;border-radius:8px;background:var(--chip);padding:0 10px;font-family:inherit;font-size:14px}
 
@@ -199,16 +199,21 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b14 -->
+<!-- b15 -->
 
 <header id="hdr">
   <div class="brand">
     <span class="mark"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
     <h1>فيديوهاتي</h1>
   </div>
-  <button class="iconbtn" id="addBtn" aria-label="إضافة فيديو">
-    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-  </button>
+  <div class="hbtns">
+    <button class="iconbtn" id="manageBtn" aria-label="إدارة التصنيفات">
+      <svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V4h9l8.6 8.6a2 2 0 010 .8z"/><circle cx="7.6" cy="8.6" r="1.5" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button class="iconbtn" id="addBtn" aria-label="إضافة فيديو">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
 </header>
 
 <nav class="chips" id="chips"></nav>
@@ -502,7 +507,6 @@ function renderChips(){
   cats.forEach(function(c){
     html+='<button class="chip" data-chip="'+esc(c.name)+'" aria-pressed="'+(filter===c.name)+'">'+esc(c.name)+'</button>';
   });
-  html+='<button class="chip manage" data-chip="__manage">إدارة التصنيفات</button>';
   chipsEl.innerHTML=html;
   chipsEl.hidden=false;
 }
@@ -956,6 +960,7 @@ document.addEventListener('click',function(e){
 });
 
 document.getElementById('addBtn').addEventListener('click',openAdd);
+document.getElementById('manageBtn').addEventListener('click',openManage);
 backdrop.addEventListener('click',closeSheets);
 
 addSheet.addEventListener('click',function(e){
