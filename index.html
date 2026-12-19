@@ -83,7 +83,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .body{padding:10px 16px 0}
 .ttl{margin:0 0 3px;font-size:13.5px;font-weight:500;line-height:1.5;color:var(--fg2)}
 .desc{margin:0;font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
-.desc.empty{color:var(--fg3)}
+.desc.blank{color:var(--fg3)}
 .meta{display:flex;align-items:center;justify-content:space-between;margin-top:4px;color:var(--fg2);font-size:13px}
 .kebab{width:38px;height:38px;margin-inline-end:-9px;border-radius:50%;display:grid;place-items:center;color:var(--fg2)}
 .kebab:active{background:var(--chip)}
@@ -203,7 +203,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b17 -->
+<!-- b18 -->
 
 <header id="hdr">
   <div class="brand">
@@ -454,7 +454,7 @@ function cardHTML(v){
   return '<article class="card" data-id="'+esc(v.id)+'">'
     + '<div class="media '+ratio+'">'+mediaInner(v)+(used?'<span class="usedbar"></span>':'')+'</div>'
     + '<div class="body">'
-    +   (t?'<p class="ttl">'+esc(t)+'</p>':'') + '<p class="desc'+(d?'':' empty')+'" data-desc>'+esc(d||'اضغط لتكتب وصف')+'</p>'
+    +   (t?'<p class="ttl">'+esc(t)+'</p>':'') + '<p class="desc'+(d?'':' blank')+'" data-desc>'+esc(d||'اضغط لتكتب وصف')+'</p>'
     +   labels
     +   '<div class="usedrow">'+pill+'</div>'
     +   '<div class="meta">'
