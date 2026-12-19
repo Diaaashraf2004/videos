@@ -200,7 +200,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b12 -->
+<!-- b13 -->
 
 <header id="hdr">
   <div class="brand">
@@ -480,6 +480,16 @@ function filterLabel(){
   return filter||'';
 }
 function noMatchHTML(){
+  if(filter==='__used'){
+    return '<div class="error"><h2>لسه مفيش حاجة معلّمة "استخدمته"</h2>'
+      + '<p>افتح الفيديو من النقطة اللي جنبه وعلّمه لما تستخدمه.</p>'
+      + '<button class="btn-red" data-act="clear-filter">كل الفيديوهات</button></div>';
+  }
+  if(filter==='__unused'){
+    return '<div class="error"><h2>كله اتعلّم "استخدمته"</h2>'
+      + '<p>مفيش فيديو لسه ما استخدمتهوش.</p>'
+      + '<button class="btn-red" data-act="clear-filter">كل الفيديوهات</button></div>';
+  }
   return '<div class="error"><h2>مفيش حاجة في "'+esc(filterLabel())+'"</h2>'
     + '<p>لسه مفيش فيديو متصنف كده.</p>'
     + '<button class="btn-red" data-act="clear-filter">كل الفيديوهات</button></div>';
@@ -840,7 +850,7 @@ function saveAdd(){
         embed_id:p.embed_id, description:desc, categories:picked.slice(), poster:poster||null
       });
     }).then(function(row){
-      items.unshift(row); render(); closeSheets();
+      items.unshift(row); filter=null; saveFilter(); render(); closeSheets();
       toast('تمت الإضافة');
     }).catch(function(){ toast('مش قادر أضيف، جرب تاني'); })
       .then(function(){ btn.textContent='حفظ'; btn.disabled=false; });
@@ -869,7 +879,7 @@ function saveAdd(){
       return apiInsert({kind:'file',provider:'file',file_path:res.path,source_url:null,embed_id:null,description:desc,categories:picked.slice(),poster:res.poster});
     })
     .then(function(row){
-      items.unshift(row); render(); closeSheets();
+      items.unshift(row); filter=null; saveFilter(); render(); closeSheets();
       toast('تمت الإضافة');
     })
     .catch(function(err){ console.error(err); toast('الرفع وقف، جرب تاني'); prog.hidden=true; })
