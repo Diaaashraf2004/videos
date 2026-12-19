@@ -49,7 +49,9 @@ header.scrolled{border-bottom-color:var(--line)}
 .mark{width:30px;height:21px;border-radius:6px;background:var(--red);display:grid;place-items:center;flex:0 0 auto}
 .mark svg{width:11px;height:11px;fill:#fff}
 .brand h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.2px}
-.hbtns{display:flex;align-items:center;gap:0}
+.hbtns{display:flex;align-items:center;gap:2px}
+.textbtn{height:34px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--fg2)}
+.textbtn:active{background:var(--chip)}
 .iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;transition:background .15s}
 .iconbtn:active{background:var(--chip)}
 .iconbtn svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
@@ -199,7 +201,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b15 -->
+<!-- b16 -->
 
 <header id="hdr">
   <div class="brand">
@@ -207,9 +209,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
     <h1>فيديوهاتي</h1>
   </div>
   <div class="hbtns">
-    <button class="iconbtn" id="manageBtn" aria-label="إدارة التصنيفات">
-      <svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V4h9l8.6 8.6a2 2 0 010 .8z"/><circle cx="7.6" cy="8.6" r="1.5" fill="currentColor" stroke="none"/></svg>
-    </button>
+    <button class="textbtn" id="manageBtn" aria-label="إدارة التصنيفات">التصنيفات</button>
     <button class="iconbtn" id="addBtn" aria-label="إضافة فيديو">
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
     </button>
