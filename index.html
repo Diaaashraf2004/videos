@@ -74,12 +74,14 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .poster-fallback .glyph{position:absolute;top:10px;inset-inline-start:12px;color:rgba(255,255,255,.5);font-size:12px;font-weight:600;letter-spacing:.3px}
 .openlink{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.95);color:#0f0f0f;font-size:13px;font-weight:600;padding:9px 16px;border-radius:20px;white-space:nowrap}
 .play{position:absolute;inset:0;display:grid;place-items:center}
-.play span{width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;transition:transform .15s}
+.play span{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 2px 10px rgba(0,0,0,.45);display:grid;place-items:center;transition:transform .15s}
+.play svg{fill:#0f0f0f}
 .play:active span{transform:scale(.94)}
 .play svg{width:22px;height:22px;fill:#fff;margin-inline-start:3px}
 .play.ext svg{width:20px;height:20px;margin:0}
 
 .body{padding:10px 16px 0}
+.ttl{margin:0 0 3px;font-size:13.5px;font-weight:500;line-height:1.5;color:var(--fg2)}
 .desc{margin:0;font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .desc.empty{color:var(--fg3)}
 .meta{display:flex;align-items:center;justify-content:space-between;margin-top:4px;color:var(--fg2);font-size:13px}
@@ -201,7 +203,7 @@ textarea{padding:11px 13px;min-height:88px;line-height:1.7;resize:none;margin-bo
 </style>
 </head>
 <body>
-<!-- b16 -->
+<!-- b17 -->
 
 <header id="hdr">
   <div class="brand">
@@ -439,6 +441,7 @@ function mediaInner(v){
 function cardHTML(v){
   var ratio=(v.provider==='tiktok'||v.provider==='instagram')&&v.kind!=='file'?'ratio-9-16':'ratio-16-9';
   var d=(v.description||'').trim();
+  var t=(v.title||'').trim();
   var cs=v.categories||[];
   var used=!!v.used;
   var labels=cs.length
@@ -451,7 +454,7 @@ function cardHTML(v){
   return '<article class="card" data-id="'+esc(v.id)+'">'
     + '<div class="media '+ratio+'">'+mediaInner(v)+(used?'<span class="usedbar"></span>':'')+'</div>'
     + '<div class="body">'
-    +   '<p class="desc'+(d?'':' empty')+'" data-desc>'+esc(d||'اضغط لتكتب وصف')+'</p>'
+    +   (t?'<p class="ttl">'+esc(t)+'</p>':'') + '<p class="desc'+(d?'':' empty')+'" data-desc>'+esc(d||'اضغط لتكتب وصف')+'</p>'
     +   labels
     +   '<div class="usedrow">'+pill+'</div>'
     +   '<div class="meta">'
